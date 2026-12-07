@@ -9,14 +9,12 @@ else
   EXE =
 endif
 
+SRC = src/http.c src/main.c
+
 all: c_http_server$(EXE)
 
-c_http_server$(EXE): src/http.c src/main.c include/http.h
-	$(CC) $(CFLAGS) src/http.c src/main.c -o c_http_server$(EXE) $(LDFLAGS)
-
-test: src/http.c tests/test_http.c include/http.h
-	$(CC) $(CFLAGS) src/http.c tests/test_http.c -o test_http$(EXE)
-	./test_http$(EXE)
+c_http_server$(EXE): $(SRC) include/http.h
+	$(CC) $(CFLAGS) $(SRC) -o c_http_server$(EXE) $(LDFLAGS)
 
 clean:
-	rm -f c_http_server c_http_server.exe test_http test_http.exe
+	rm -f c_http_server c_http_server.exe

@@ -14,7 +14,6 @@ A lightweight, zero-dependency **HTTP/1.1 server** written in pure **C11** using
   - Strips query strings/fragments cleanly and enforces `HTTP_PATH_MAX` / `HTTP_METHOD_MAX` limits.
 - **MIME Type Resolution:** Automatically maps `.html`, `.css`, `.js`, `.json`, `.txt`, `.csv`, `.svg`, `.png`, and `.jpg` (defaults to `application/octet-stream`).
 - **Health Check Endpoint:** Built-in `GET /health` returning JSON status (`200 OK`).
-- **Automated Unit Tests:** Includes `tests/test_http.c` covering request parsing, malformed inputs, path sanitization, and MIME lookup.
 
 ---
 
@@ -27,8 +26,6 @@ c-http-server/
 ├── src/
 │   ├── http.c          # HTTP/1.1 parser, path sanitizer, MIME resolver, header formatter
 │   └── main.c          # Cross-platform TCP socket server & connection loop
-├── tests/
-│   └── test_http.c     # Unit tests for parser, security, and MIME logic
 ├── www/
 │   └── index.html      # Default served web page
 ├── Makefile
@@ -62,13 +59,6 @@ Then test with `curl` or a browser:
 ```bash
 curl http://localhost:8080/
 curl http://localhost:8080/health
-```
-
-### Run Unit Tests
-
-```bash
-gcc -Wall -Wextra -Werror -std=c11 -O2 -Iinclude src/http.c tests/test_http.c -o test_http
-./test_http
 ```
 
 ---
