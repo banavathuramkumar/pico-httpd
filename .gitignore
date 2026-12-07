@@ -2,4 +2,4 @@
 *.o
 *.out
 c_http_server
-test_http
+pico_httpd_gui

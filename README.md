@@ -1,18 +1,21 @@
-# C11 Lightweight HTTP/1.1 Server
+# pico-httpd — C11 Lightweight HTTP/1.1 Server (CLI + Win32 GUI)
 
-A lightweight, zero-dependency **HTTP/1.1 server** written in pure **C11** using low-level TCP sockets (`Winsock2` on Windows, `POSIX` sockets on Linux/macOS). Built for deterministic memory usage, strict buffer bounds checking, and clean modular separation.
+A lightweight, zero-dependency **HTTP/1.1 server** written in pure **C11** using low-level TCP sockets (`Winsock2` on Windows, `POSIX` sockets on Linux/macOS). Includes both a **headless CLI server** and a **native Win32 desktop GUI** (`pico_httpd_gui.exe`) with zero third-party libraries.
 
 ---
 
 ## Features
 
-- **Pure C11 Standard Library + OS Sockets:** Zero third-party libraries; compiles cleanly under `-Wall -Wextra -Werror -std=c11 -O2`.
+- **Pure C11 Standard Library + OS APIs:** Zero external dependencies; compiles cleanly under `-Wall -Wextra -Werror -std=c11 -O2`.
+- **Native Windows GUI (`src/gui_win32.c`):**
+  - Configure **Port** and **Root Folder** directly in the window.
+  - **Start Server** / **Stop Server** controls running the TCP accept loop on a dedicated background thread (`CreateThread`).
+  - **Open in Browser** button (`ShellExecuteA`).
+  - Live thread-safe scrolling **Request Log** (`PostMessageA`).
+- **Headless CLI Server (`src/main.c`):** Cross-platform console binary for Windows, Linux, and macOS.
 - **HTTP/1.1 Request Parser (`src/http.c`):** Parses request method, URL path, protocol version, `Content-Length`, and `Connection` headers into fixed-size `HttpRequest` structs.
-- **Static File Serving & Chunked Streaming:** Serves files from a configurable root directory (`www/` by default) using fixed `4096`-byte stack buffers (`FILE_CHUNK_SIZE`) with `GET` and `HEAD` support.
-- **Security & Bounds Checking:**
-  - Rejects directory traversal (`..`, `\`) with `403 Forbidden`.
-  - Strips query strings/fragments cleanly and enforces `HTTP_PATH_MAX` / `HTTP_METHOD_MAX` limits.
-- **MIME Type Resolution:** Automatically maps `.html`, `.css`, `.js`, `.json`, `.txt`, `.csv`, `.svg`, `.png`, and `.jpg` (defaults to `application/octet-stream`).
+- **Static File Serving & Chunked Streaming:** Serves files from `www/` using fixed `4096`-byte buffers (`FILE_CHUNK_SIZE`) with `GET` and `HEAD` support.
+- **Security & Bounds Checking:** Rejects directory traversal (`..`, `\`) with `403 Forbidden` and enforces `HTTP_PATH_MAX` / `HTTP_METHOD_MAX` limits.
 - **Health Check Endpoint:** Built-in `GET /health` returning JSON status (`200 OK`).
 
 ---
@@ -20,12 +23,15 @@ A lightweight, zero-dependency **HTTP/1.1 server** written in pure **C11** using
 ## Project Structure
 
 ```text
-c-http-server/
+pico-httpd/
 ├── include/
-│   └── http.h          # Public request struct, parser, and formatter APIs
+│   ├── http.h          # HTTP request struct, parser, and formatter APIs
+│   └── server.h        # Cross-platform TCP socket & client-handling APIs
 ├── src/
 │   ├── http.c          # HTTP/1.1 parser, path sanitizer, MIME resolver, header formatter
-│   └── main.c          # Cross-platform TCP socket server & connection loop
+│   ├── server.c        # Shared TCP socket & request-dispatch implementation
+│   ├── main.c          # Headless CLI server entry point
+│   └── gui_win32.c     # Native Win32 desktop GUI entry point (Windows)
 ├── www/
 │   └── index.html      # Default served web page
 ├── Makefile
@@ -37,28 +43,34 @@ c-http-server/
 
 ## Build & Run
 
-### Build with `gcc`
+### 1. Build Both CLI & Win32 GUI (Windows / MinGW)
 
-**Windows (MinGW):**
 ```powershell
-gcc -Wall -Wextra -Werror -std=c11 -O2 -Iinclude src/http.c src/main.c -o c_http_server.exe -lws2_32
+# CLI server
+gcc -Wall -Wextra -Werror -std=c11 -O2 -Iinclude src/http.c src/server.c src/main.c -o c_http_server.exe -lws2_32
+
+# Native Win32 GUI
+gcc -Wall -Wextra -Werror -std=c11 -O2 -Iinclude src/http.c src/server.c src/gui_win32.c -o pico_httpd_gui.exe -mwindows -lws2_32 -lshell32
 ```
 
-**Linux / macOS:**
+Or using `make`:
 ```bash
-gcc -Wall -Wextra -Werror -std=c11 -O2 -Iinclude src/http.c src/main.c -o c_http_server
+make
 ```
 
-### Run the Server
+### 2. Run
+
+- **GUI Mode (Windows):** Double-click `pico_httpd_gui.exe` (or run `.\pico_httpd_gui.exe`), set port/root folder, and click **Start Server**.
+- **CLI Mode:**
+  ```bash
+  ./c_http_server 8080 www
+  ```
+
+### 3. Build on Linux / macOS (CLI)
 
 ```bash
+gcc -Wall -Wextra -Werror -std=c11 -O2 -Iinclude src/http.c src/server.c src/main.c -o c_http_server
 ./c_http_server 8080 www
-```
-
-Then test with `curl` or a browser:
-```bash
-curl http://localhost:8080/
-curl http://localhost:8080/health
 ```
 
 ---
